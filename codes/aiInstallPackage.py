@@ -27,13 +27,13 @@ class Installer():
         pass
 
     def install(self, name: str):
-        filelist = ListDir(token, username, repo_name, '/packages')
+        filelist = ListDir(token, 'sxxyrry', repo_name, '/packages')
         if name in filelist:
             if name in os.listdir(packages_path):
                 print(f'{Fore.YELLOW}Warning: Package "{name}" already exists.{Style.RESET_ALL}')
             else:
                 try:
-                    DownloadDir(token, username, repo_name, f"/packages/{name}", os.path.join(packages_path, f"{name}"))
+                    DownloadDir(token, 'sxxyrry', repo_name, f"/packages/{name}", os.path.join(packages_path, f"{name}"))
                 except FileNotFoundError:
                     print(f'{Fore.RED}Error: Package "{name}" not found.{Style.RESET_ALL}')
 
@@ -43,14 +43,14 @@ class Installer():
             if f'{name}.XRthon' in os.listdir(packages_path):
                 print(f'{Fore.YELLOW}Warning: Package "{name}" already exists.{Style.RESET_ALL}')
             else:
-                DownloadFile(token, username, repo_name, f"/packages/{name}.XRthon", os.path.join(packages_path, f"{name}.XRthon"))
+                DownloadFile(token, 'sxxyrry', repo_name, f"/packages/{name}.XRthon", os.path.join(packages_path, f"{name}.XRthon"))
 
                 print(f'Installed "{name}"')
         else:
             print(f'{Fore.RED}Error: Package "{name}" not found.{Style.RESET_ALL}')
 
     def uninstall(self, name: str):
-        filelist = ListDir(token, username, repo_name, '/packages')
+        filelist = ListDir(token, 'sxxyrry', repo_name, '/packages')
         if name in filelist:
             if name in os.listdir(packages_path):
                 shutil.rmtree(os.path.join(packages_path, name))

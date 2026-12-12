@@ -1,10 +1,11 @@
 import os
 import pathlib
 from copy import deepcopy
+# import sys
 
 
-# folder = pathlib.Path(__file__).parent.parent.resolve()
-folder = pathlib.Path(__file__).parent.resolve()
+folder = pathlib.Path(__file__).parent.parent.resolve()
+# folder = pathlib.Path(__file__).parent.resolve()
 
 from types import NoneType
 from typing import Any, TypedDict
@@ -43,10 +44,10 @@ def GetVersion(EditionLogs: str) -> str:
     
     return version
 
-with open(os.path.join(folder, 'TextFIles/Edition_logs/Chinese/Edition_logsForaithon.txt'), 'r', encoding='UTF-8') as f:
+with open(os.path.join(folder, '../TextFIles/Edition_logs/Chinese/Edition_logsForaithon.txt'), 'r', encoding='UTF-8') as f:
     Chinese_Edition_logsForaithon: str = f.read()
 
-with open(os.path.join(folder, 'TextFIles/Edition_logs/Chinese/Edition_logsForEditor.txt'), 'r', encoding='UTF-8') as f:
+with open(os.path.join(folder, '../TextFIles/Edition_logs/Chinese/Edition_logsForEditor.txt'), 'r', encoding='UTF-8') as f:
     Chinese_Edition_logsForEditor: str = f.read()
 
 import shutil
@@ -63,8 +64,11 @@ def del___pycache__():
     if os.path.exists('./__pycache__'):
         del_file('./__pycache__')
 
-KernelName = 'XRaithonRunner'
-KernelVersion = '0.1.13.3'
+with open(os.path.join(folder, './runner_code/KernelName'), 'r') as f:
+    KernelName = f.read()
+
+with open(os.path.join(folder, './runner_code/KernelVersion'), 'r') as f:
+    KernelVersion = f.read()
 
 version = GetVersionForaithon()
 
@@ -149,6 +153,7 @@ BuiltinsFunctoins = [
 BuiltinsPackages = [
     'os',
     'sys',
+    'aithon',
     # 'math',
     # 'random',
     # 'time',
@@ -168,6 +173,21 @@ NowImport = []
 #     def __init__(self, type: str, value: str):
 #         self.type = type
 #         self.value = value
+
+
+class ItemDict(TypedDict):
+    type: 'Object | Str | Int | Float | Bool | Module | Package | Nonetype | Functiontype'
+    value: Any
+    IsPrivateVariable: bool
+    len: int
+    ref_count: int
+
+
+Dev = True
+def print_Dev(*values: object) -> None:
+    if Dev:
+        import objprint # pyright: ignore[reportMissingTypeStubs]
+        objprint.op(*values)
 
 
 class configType(TypedDict):
@@ -206,6 +226,8 @@ class Raiser():
         if pythonserror is not None:
             print(f'python 层错误')
             print(f'{pythonserror.__class__.__name__} : {pythonserror}')
+        import traceback
+        print(f'文件 “{traceback.extract_stack()[-2].filename}”，行 {traceback.extract_stack()[-2].lineno}，在 {traceback.extract_stack()[-2].name} 函数/方法中')
         if config['ContinueRunningAfterError'] == False:
             del___pycache__()
             raise SystemExit()
@@ -229,31 +251,81 @@ def boolean(value: Any) -> bool:
 
 class Environment():
     '''
-    环境实现
+    环境实现 (支持引用计数和垃圾回收)
     '''
-    def __init__(self, name: str, values: dict[str, dict[str, dict]]): # type: ignore
-        '''
-        :param: name 环境名称
-        :param: values 环境值（字典）
-        '''
-        # self.values = values
-        # self.keys = keys
-        # self.operators = operators
-        # self.punctuation = punctuation
-        # self.BuiltinsFunctoins = BuiltinsFunctoins
+    def __init__(self, name: str, values: dict[str, dict[str, Any]]):
         self.name = name
-        self.values = values # type: ignore
-        self.iE = []
-        # self.
-        pass
-
-    def set_values(self, values: dict): # type: ignore
+        self.values = values  # 存储 {'var_name': {'value': obj, 'ref_count': 1, ...}}
+        self.iE = []  # 导入的环境列表
+        self.deleted_vars: set = set()  # 跟踪已删除变量
+        
+    def set_values(self, values):
         '''
+        设置变量并初始化引用计数
+        
         :param: values 要增加的环境值（字典）
 
         :return: None
         '''
-        self.values.update(values) # type: ignore
+        for name, var_info in values.items():
+            var_info['ref_count'] = var_info.get('ref_count', 1)  # 初始化引用计数
+            var_info['deleted'] = False  # 标记为未删除
+        self.values.update(values)
+        
+    def del_item(self, item, line, text, path):
+        '''删除变量 (del操作)'''
+        if item in self.values:
+            self.values[item]['deleted'] = True
+            self.deleted_vars.add(item)
+            # 减少引用计数
+            self._decrement_refs(self.values[item])
+        else:
+            # raise KeyError(f"Variable '{item}' not found")
+            root.raiser('NameError', f'The {item} isn\'t defining', line, text, path if not path is None else '<String>')
+            
+    def _decrement_refs(self, value):
+        '''递归减少引用计数'''
+        if isinstance(value, dict) and 'value' in value:
+            value['ref_count'] -= 1
+            if value['ref_count'] <= 0:
+                # 引用计数为0，触发回收
+                self._cleanup_value(value)
+                
+    def _cleanup_value(self, value_info):
+        '''清理引用计数为0的值'''
+        if isinstance(value_info['value'], (Object, Str, Int, Float)):
+            del value_info['value']  # 清理自定义对象
+        elif isinstance(value_info['value'], dict):
+            # 清理字典中的值
+            for k, v in value_info['value'].items():
+                if isinstance(v, dict) and 'ref_count' in v:
+                    v['ref_count'] -= 1
+                    if v['ref_count'] <= 0:
+                        self._cleanup_value(v)
+        
+    def garbage_collect(self):
+        '''执行垃圾回收，清理标记删除且引用计数为0的变量'''
+        to_delete = []
+        for name in self.deleted_vars:
+            var_info = self.values[name]
+            if var_info.get('ref_count', 1) <= 0:
+                to_delete.append(name)
+        
+        for name in to_delete:
+            del self.values[name]
+            self.deleted_vars.remove(name)
+            
+    def __contains__(self, item):
+        '''支持in操作符'''
+        return item in self.values and not self.values[item].get('deleted', False)
+
+    # def set_values(self, values: dict): # type: ignore
+    #     '''
+    #     :param: values 要增加的环境值（字典）
+
+    #     :return: None
+    #     '''
+    #     self.values.update(values) # type: ignore
 
     def AddImportsEnvironment(self, name: str):
         '''
@@ -293,7 +365,7 @@ class Object(object):
         return Object(self.value * other.value) # type: ignore
     
     def __repr__(self) -> str:
-        return f'<{self.__class__.__name__} [{self.value}]>'
+        return f'<{self.__class__.__name__} [{self.value}] {id(self)}>'
 
 class Str(Object):
     def __init__(self, value: object):
@@ -306,7 +378,7 @@ class Str(Object):
         return Str(self.value * other.value) # type: ignore
     
     def __repr__(self) -> str:
-        return f'<Object.{self.__class__.__name__} [\'{self.value}\']>'
+        return f'<Object.{self.__class__.__name__} [\'{self.value}\'] {id(self)}>'
 
 class Int(Object):
     def __init__(self, value: object, number: int, linetext: str, path: str | None):
@@ -331,7 +403,7 @@ class Int(Object):
         return Int(self.value * other.value, self.number, self.linetext, self.path) # type: ignore
     
     def __repr__(self) -> str:
-        return f'<Object{self.__class__.__name__} [{self.value}]>'
+        return f'<Object.{self.__class__.__name__} [{self.value}] {id(self)}>'
 
 class Float(Object):
     def __init__(self, value: object, number: int, linetext: str, path: str | None):
@@ -366,7 +438,7 @@ class Float(Object):
         return Float(self.value * other.value, self.number, self.linetext, self.path) # type: ignore
     
     def __repr__(self) -> str:
-        return f'<Object{self.__class__.__name__} [{self.value}]>'
+        return f'<Object.{self.__class__.__name__} [{self.value}] {id(self)}>'
 
 class Bool(Object):
     def __init__(self, value: object):
@@ -379,28 +451,36 @@ class Bool(Object):
         return Bool(self.value * other.value) # type: ignore
 
     def __repr__(self) -> str:
-        return f'<Object{self.__class__.__name__} [{self.value}]>'
+        return f'<Object.{self.__class__.__name__} [{self.value}] {id(self)}>'
 
 class Module(Object):
     def __init__(self, value: object):
         self.value = value
     
     def __repr__(self) -> str:
-        return f'<Object{self.__class__.__name__} [{self.value}]>'
+        return f'<Object.{self.__class__.__name__} [{self.value}] {id(self)}>'
 
 class Package(Object):
     def __init__(self, value: object):
         self.value = value
 
     def __repr__(self) -> str:
-        return f'<Object{self.__class__.__name__} [{self.value}]>'
+        return f'<Object.{self.__class__.__name__} [{self.value}] {id(self)}>'
 
 class Nonetype(Object):
     def __init__(self, v: None):
         self.v: None = v
     
     def __repr__(self) -> str:
-        return f'<Object{self.__class__.__name__} [{self.value}]>'
+        return f'<Object.{self.__class__.__name__} [{self.value}] {id(self)}>'
+
+
+class Functiontype(Object):
+    def __init__(self, value: object):
+        self.value = value
+
+    def __repr__(self) -> str:
+        return f'<Object.{self.__class__.__name__} [{self.value}] {id(self)}>'
 
 def GetType(value: object) -> str: # type: ignore
     pass
@@ -465,6 +545,64 @@ class Function():
     def __repr__(self) -> str:
         return f'<Function {self.name}-{self.args}-isBuiltins={self.isBuiltins}>'
 
+class CustomSyntax():
+    '''
+    自定义语法实现
+    '''
+    def __init__(self, name: str, args: list[str], body: list[str], number: int, linetext: str):
+        '''
+        :param: name 自定义语法名称
+        :param: args 自定义语法参数名字 至少要有 clsobj: Runner, path: str, body: list[str]
+        :param: body 自定义语法体
+        :param: number 自定义语法定义行号
+        :param: linetext 自定义语法定义行文本
+        '''
+        self.name = name
+        self.args = args
+        self.body = body
+        self.number = number
+        # self.Returns = None
+
+        self.env = Environment(name, {})
+        self.raiser = Raiser
+    
+    def run(self, args: list[object], is_python_: bool = False) -> None:
+        '''
+        :param: args 传入函数参数
+
+        :return: None （暂时没有函数返回值）
+        '''
+        # print(is_python_)
+        if len(args) != len(self.args):
+            self.raiser(
+                '值错误',
+                f'函数 "{self.name}" 接受 {len(self.args)} 个参数，但传入了 {len(args)} 个参数',
+                self.number,
+                self.body, # type: ignore
+                self.name
+            )
+        
+        globals_ = {
+            self.args[i]: {
+                'value' :  args[i],
+                'type'  :  type(args[i]).__name__,
+                'len'   :  len(str(args[i])),
+            } for i in range(len(self.args))
+        }
+
+        if self.isBuiltins == True:
+            exec(f'{self.body[0]}', globals=globals_)
+        else:
+            runner = Runner(self.name, function=True, is_python_=is_python_)
+            self.env.set_values(globals_) # type: ignore
+            runner.environment = self.env
+            runner.raiser = self.raiser
+            texts = '\n'.join(self.body)
+            runner.run_manylines(texts, None)
+    
+    def __repr__(self) -> str:
+        return f'<Function {self.name}-{self.args}-isBuiltins={self.isBuiltins}>'
+
 def isNumbericString(value: str):
     return str(value).isdigit() or str(value).replace('.', '').isdigit()
 
@@ -479,7 +617,6 @@ class Runner():
                  *,
                  config: configType={'ContinueRunningAfterError': False},
                  function: bool=False,
-                 import_: bool=False,
                  is_python_: bool=False
         ):
         '''
@@ -491,69 +628,6 @@ class Runner():
         self.environment = Environment(EnvironmentName, {})
         self.EnvironmentName = EnvironmentName
         self.skip_lines = 0
-        if not import_:
-            self.environment.set_values( # type: ignore
-                {
-                    'Kernel' : {
-                        'value' : {
-                            'Name' : {
-                                'value' : KernelName,
-                                'type' : Str(KernelName),
-                                'len' : len(KernelName)
-                            },
-                            'Version' : {
-                                'value' : version,
-                                'type' : Str(version),
-                                'len' : len(version)
-                            },
-                            'KernelVersion' : {
-                                'value' : KernelVersion,
-                                'type' : Str(KernelVersion),
-                                'len' : len(KernelVersion)
-                            }
-                        },
-                        'type' : Object({
-                            'Name' : {
-                                    'value' : KernelName,
-                                    'type' : Str(KernelName),
-                                    'len' : len(KernelName)
-                                },
-                                'Version' : {
-                                    'value' : version,
-                                    'type' : Str(version),
-                                    'len' : len(version)
-                                },
-                                'KernelVersion' : {
-                                    'value' : KernelVersion,
-                                    'type' : Str(KernelVersion),
-                                    'len' : len(KernelVersion)
-                                }
-                            }
-                        ),
-                        'len' : 3
-                        # 'type' : {
-
-                        # }
-                    },
-                    '__SYSTEM__' : {
-                        'value' : {
-                            'Name' : {
-                                'value' : EnvironmentName,
-                                'type' : Str(EnvironmentName),
-                                'len' : len(EnvironmentName)
-                            },
-                        },
-                        'type' : Object({
-                            'Name' : {
-                                'value' : EnvironmentName,
-                                'type' : Str(EnvironmentName),
-                                'len' : len(EnvironmentName)
-                            },
-                        }),
-                        'len' : 1
-                    }
-                }
-            )
         if not function:
             Environments.update({EnvironmentName : self.environment})
         # print(self.environment)
@@ -672,7 +746,7 @@ class Runner():
             root.raiser('文件结束', '用户输入 Ctrl+V', 1, '^V', path if not path is None else '<String>', e)
         finally:
             self.skip_lines = 0
-
+            self.environment.garbage_collect()
 
 class Keys():
     '''
@@ -691,7 +765,22 @@ class Keys():
 
         :return: None
         '''
-        if linetext.startswith('def_func '):
+        if linetext.startswith('del '):
+            var_name = linetext[4:].strip()
+            try:
+                clsobj.environment.del_item(var_name, number, linetext, path)
+            except KeyError as e:
+                clsobj.raiser(
+                    'NameError', 
+                    f"Name '{var_name}' is not defined",
+                    number, 
+                    linetext, 
+                    path, 
+                    e,
+                    clsobj.config
+                )
+            return
+        elif linetext.startswith('def_func '):
             name = linetext.split('{')[0][9:]
             args_ = linetext.split('{')[1][0:-2].replace(' ', '').split(',')
 
@@ -906,6 +995,10 @@ class Expressions():
         for i__ in value:
             v_.append(i__)
 
+        v_.append('')
+
+        NewV = v_.copy()
+
         i = 0
         while i < len(value):
             char = v_[i]
@@ -926,7 +1019,7 @@ class Expressions():
                     i_ += 1
                     i__ += 1
                 
-                v_[i:i__] = __
+                NewV[i:i__] = __
 
             if char == '.':
                 # char = '['
@@ -959,15 +1052,25 @@ class Expressions():
                         config=clsobj.config
                     )
                 else:
-                    v_[i] = '[\"value\"][\"'
+                    if v_[i] == '.' and NewV[i] == '.':
+                        NewV[i] = '[\"value\"][\"'
+                    elif NewV[i] != '.':
+                        NewV[i] += '[\"'
+                    else:
+                        pass
                     if i_ == len(value):
-                        v_.append('')
+                        NewV.append('')
                     # v_[i_] = '\"]'
-                    v_[i_] = '\"][\"value\"]'
+                    if v_[i_] == '.' and NewV[i_] == '.':
+                        NewV[i_] = '\"][\"value\"]'
+                    elif NewV[i_] != '.':
+                        NewV[i_] += '\"][\"value\"]'
+                    else:
+                        pass
                 
             i += 1
         
-        value = ''.join(v_)
+        value = ''.join(NewV)
 
         try:
             # 使用 compile 替代 eval
@@ -1020,10 +1123,19 @@ class Functions():
                 p = Expressions.ExpressionsLogic(clsobj, p, linetext, number, path)[0] # type: ignore
             except Exception as e:
                 if not p == '':
-                    root.raiser('NameError', 'Name is not defined', number, linetext, path if not path is None else '<String>', e, root.config) # type: ignore
+                    root.raiser('名称错误', 'Name is not defined', number, linetext, path if not path is None else '<String>', e, root.config) # type: ignore
                     return
 
-            print(p) # type: ignore
+            print_Dev(p)
+            if 'type' in p:
+                if type(p['type']) == Package or type(p['type']) == Module: # type: ignore
+                    print(p['type']) # type: ignore
+                else:
+                    print(p['value']) # type: ignore
+            elif 'value' in p:
+                print(p['value']) # type: ignore
+            else:
+                print(p) # type: ignore
             v = None
         
         elif linetext.split('(')[0].startswith('input'):
@@ -1045,22 +1157,110 @@ class Functions():
 
             if p == 'Chinese_Edition_logsForaithon':
                 print(Chinese_Edition_logsForaithon)
+            if p == 'About*Aithon':
+                print(' aithon 是 使用 Python 为底层的新编程语言')
+                print('开发团队： 23XR 工作室 (哔哩哔哩：https://space.bilibili.com/1532090388) 和 wsufdfs (哔哩哔哩：https://space.bilibili.com/3546870397798447 QQ：640384548)')
+                print('项目仓库：https://github.com/sxxyrry/aithon')
+                print('')
 
             elif p in BuiltinsPackages:
                 if p == 'os':
-                    clsobj.environment.set_values({'os' : {'value' : { # type: ignore
-                        'environ' : os.environ,
-                        'name' : os.name,
-                    }}})
+                    clsobj.environment.set_values( # type: ignore
+                        {'os' :
+                            {
+                                'value' : {
+                                    'environ' : os.environ,
+                                    'name' : os.name,
+                                },
+                                'type' : Package( # type: ignore
+                                    p
+                                ),
+                            }
+                        }
+                    )
                 elif p == 'sys':
-                    clsobj.environment.set_values({'sys' : {'value' : { # type: ignore
-                        'version' : version
-                    }}})
+                    clsobj.environment.set_values( # type: ignore
+                        {
+                            'sys' : {
+                                'value' : {
+                                    'version' : version
+                                },
+                                'type' : Package( # type: ignore
+                                    p
+                                )
+                            }
+                        }
+                    )
                 elif p == 'aithon':
-                    clsobj.environment.set_values({'aithon' : {'value' : { # type: ignore
-                        'version' : version,
-                        
-                    }}})
+                    clsobj.environment.set_values( # type: ignore
+                        {
+                            'aithon': {
+                                'value': {
+                                    'Kernel' : {
+                                        'value' : {
+                                            'Name' : {
+                                                'value' : KernelName,
+                                                'type' : Str(KernelName),
+                                                'len' : len(KernelName)
+                                            },
+                                            'Version' : {
+                                                'value' : version,
+                                                'type' : Str(version),
+                                                'len' : len(version)
+                                            },
+                                            'KernelVersion' : {
+                                                'value' : KernelVersion,
+                                                'type' : Str(KernelVersion),
+                                                'len' : len(KernelVersion)
+                                            }
+                                        },
+                                        'type' : Object({
+                                            'Name' : {
+                                                    'value' : KernelName,
+                                                    'type' : Str(KernelName),
+                                                    'len' : len(KernelName)
+                                                },
+                                                'Version' : {
+                                                    'value' : version,
+                                                    'type' : Str(version),
+                                                    'len' : len(version)
+                                                },
+                                                'KernelVersion' : {
+                                                    'value' : KernelVersion,
+                                                    'type' : Str(KernelVersion),
+                                                    'len' : len(KernelVersion)
+                                                }
+                                            }
+                                        ),
+                                        'len' : 3
+                                        # 'type' : {
+
+                                        # }
+                                    },
+                                    '__SYSTEM__' : {
+                                        'value' : {
+                                            'Name' : {
+                                                'value' : clsobj.EnvironmentName,
+                                                'type' : Str(clsobj.EnvironmentName),
+                                                'len' : len(clsobj.EnvironmentName)
+                                            },
+                                        },
+                                        'type' : Object({
+                                            'Name' : {
+                                                'value' : clsobj.EnvironmentName,
+                                                'type' : Str(clsobj.EnvironmentName),
+                                                'len' : len(clsobj.EnvironmentName)
+                                            },
+                                        }),
+                                        'len' : 1
+                                    },
+                                },
+                                'type' : Package( # type: ignore
+                                    p
+                                ),
+                            }
+                        }
+                    )
                 elif p == 'this':
                     # print('This is XRthon')
                     pass
@@ -1073,7 +1273,7 @@ class Functions():
                 
                 path = f'{PackagesFolderPath}/{p}' # /{p}
             
-                runner = Runner(p, import_=True)
+                runner = Runner(p)
             
                 NowImport.append(p) # type: ignore
 
@@ -1082,7 +1282,7 @@ class Functions():
                         if fn.endswith('.ait'):
                             fp = f'{path}/{fn}'
 
-                            runner_ = Runner(fn, import_=True)
+                            runner_ = Runner(fn)
                             runner_.run_file(fp)
 
                             runner.environment.set_values({fn : {'value' : runner_.environment.values, 'type' : Module( # type: ignore

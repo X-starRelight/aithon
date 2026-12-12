@@ -19,6 +19,7 @@
 _indev标记：表达是否是正在开发版，可以不加
 
 年\\*月\\*第几次修改：表达修改时间、次数
+如果第几次修改为零，则指正式版发布，其他则为预发布版本
 ```
 
 
@@ -53,13 +54,14 @@ class VersionSystem():
 
 _indev标记：表达是否是正在开发版，可以不加
 
-年*月*第几次修改：表达修改时间、次数\
+年*月*第几次修改：表达修改时间、次数
+如果第几次修改为零，则指正式版发布，其他则为预发布版本\
 '''
 
     @staticmethod
     def CheckVersion(version: str) -> bool:
         # 定义正则表达式模式
-        pattern = r'^(O|B)--(\d+)--(\d+\.\d+)(--_indev)?--(\d{4})\*(\d{1,2})\*(\d+)$' # (\d{2})怎么加上是一个数字的情况
+        pattern = r'^(O|B)--(\d+)--(\d+\.\d+)(--_indev)?--(\d{4})\*(\d{1,2})\*(\d+)$'
         
         # 匹配版本字符串
         match: re.Match[str] | None = re.fullmatch(pattern, version)
@@ -105,7 +107,7 @@ _indev标记：表达是否是正在开发版，可以不加
             if month < 1 or month > 12:
                 del___pycache__()
                 return False
-            if revision < 1:
+            if revision < 0:
                 del___pycache__()
                 return False
         except ValueError:
@@ -116,11 +118,11 @@ _indev标记：表达是否是正在开发版，可以不加
         return True
 
     @staticmethod
-    def CompareVersions(version1: list, version2: list) -> int: # type: ignore
+    def CompareVersions(version1: tuple[int, int, int, int, int, int, int, int], version2: tuple[int, int, int, int, int, int, int, int]) -> int: # type: ignore
         # 比较标记
         if version1[0] != version2[0]:
             del___pycache__()
-            return 1 if version1[0] == 'O' else -1
+            return 1 if version1[0] == 0 else -1
         
         # 比较主版本
         if version1[1] != version2[1]:
@@ -155,6 +157,12 @@ _indev标记：表达是否是正在开发版，可以不加
         # 比较修订次数
         if version1[7] != version2[7]:
             del___pycache__()
+            if version1[7] == 0:
+                del___pycache__()
+                return 1 if version2[7] != 0 else 0
+            elif version2[7] == 0:
+                del___pycache__()
+                return -1
             return 1 if version1[7] > version2[7] else -1
         
         del___pycache__()
@@ -163,32 +171,34 @@ _indev标记：表达是否是正在开发版，可以不加
     @staticmethod
     def JudgeVersion_Greater(Version1: str, Version2: str) -> bool:
         try:
-            NV1 = VersionSystem.GetNumberVersion(Version1).split('.')
-            NV2 = VersionSystem.GetNumberVersion(Version2).split('.')
+            NV1 = VersionSystem.GetNumberVersion(Version1)
+            NV2 = VersionSystem.GetNumberVersion(Version2)
         except:
             del___pycache__()
             return False
         
         del___pycache__()
+
         return VersionSystem.CompareVersions(NV1, NV2) > 0 # type: ignore
         
     @staticmethod
     def JudgeVersion_Less(Version1: str, Version2: str) -> bool | NoReturn:
         try:
-            NV1 = VersionSystem.GetNumberVersion(Version1).split('.')
-            NV2 = VersionSystem.GetNumberVersion(Version2).split('.')
+            NV1 = VersionSystem.GetNumberVersion(Version1)
+            NV2 = VersionSystem.GetNumberVersion(Version2)
         except:
             del___pycache__()
             return False
         
         del___pycache__()
+
         return VersionSystem.CompareVersions(NV1, NV2) < 0 # type: ignore
     
     @staticmethod
     def JudgeVersion_Equal(Version1: str, Version2: str) -> bool | NoReturn:
         try:
-            NV1 = VersionSystem.GetNumberVersion(Version1).split('.')
-            NV2 = VersionSystem.GetNumberVersion(Version2).split('.')
+            NV1 = VersionSystem.GetNumberVersion(Version1)
+            NV2 = VersionSystem.GetNumberVersion(Version2)
         except:
             del___pycache__()
             return False
@@ -197,7 +207,7 @@ _indev标记：表达是否是正在开发版，可以不加
         return VersionSystem.CompareVersions(NV1, NV2) == 0 # type: ignore
 
     @staticmethod
-    def GetNumberVersion(version: str) -> str | NoReturn:
+    def GetNumberVersion(version: str) -> tuple[int, int, int, int, int, int, int, int] | NoReturn:
         if VersionSystem.CheckVersion(version):
             # 定义正则表达式模式
             pattern = r'^(O|B)--(\d+)--(\d+\.\d+)(--_indev)?--(\d{4})\*(\d{1,2})\*(\d+)$'
@@ -213,7 +223,7 @@ _indev标记：表达是否是正在开发版，可以不加
             tag, major_version, version_number, indev, year, month, revision = match.groups()
 
             del___pycache__()
-            return f'{'1.' if tag == 'O' else '0.'}{'0.' if indev else '.'}{major_version}.{version_number}.{year}.{month}.{revision}'
+            return (int('1' if tag == 'O' else '0'), int('0' if indev else '1'), int(major_version), int(version_number.split('.')[0]), int(version_number.split('.')[1]), int(year), int(month), int(revision))
         else:
             del___pycache__()
             raise ValueError('Invalid version format')

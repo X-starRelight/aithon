@@ -1,0 +1,30 @@
+[project]
+name = "aithon"
+version = "0.0.0.1.2025.7.2"
+description = "一个 以 python 为 底层的 编程语言"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "colorama==0.4.6",
+    "fastcore==1.7.22",
+    "ghapi==1.0.6",
+    "lark==1.2.2",
+    "Pillow==11.3.0",
+    "py7zr==1.0.0",
+    "pyperclip==1.9.0",
+    "pywinstyles>=1.8",
+    "PyYAML==6.0.2",
+    "Requests==2.32.4",
+    "sounddevice==0.5.2",
+    "soundfile==0.13.1",
+    "tkintertools==3.0.0",
+    "urllib3==2.5.0",
+]
+
+[dependency-groups]
+build = [
+    "pyinstaller>=6.14.2",
+]
+dev = [
+    "objprint>=0.3.0",
+]

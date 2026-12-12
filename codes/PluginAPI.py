@@ -14,7 +14,6 @@ from .Edition_logs import (
 )
 from .VersionSystem import (
     VersionSystem,
-    VersionSystemRulesMDFileContent, # type: ignore
 )
 from .versions import (
     GetVersionForaithon, # type: ignore
@@ -24,7 +23,6 @@ from .versions import (
 from .logs import (
     Check_log, # type: ignore
     Plugins_log,
-    Runner_log, # type: ignore
     Warning_log, # type: ignore
 )
 from .Notice import Notice
@@ -117,9 +115,7 @@ def _ZH_CN():
         "信息",
         "资源管理器",
         "选择文件夹",
-        "（文件夹）",
-        "（文件）",
-        "（aithon文件）",
+        "aithon 规范",
     ]
 
 if config.language == 'en':
@@ -176,9 +172,7 @@ if config.language == 'en':
         "Info",
         "Resource Manager",
         "Choose Folder",
-        "(Folder)",
-        "(File)",
-        "(aithon File)",
+        "aithon Norms",
     ]
 elif config.language == 'zh-cn':
     _ZH_CN()
@@ -194,7 +188,7 @@ LoadedPluginsList: list[str] = []
 FolderPath = pathlib.Path(os.path.join(pathlib.Path(__file__).parent.resolve(), './plugins/')).resolve()
 root = tkt.Tk((1920, 1032), (0, 0), title=" aithon 编辑器")
 
-icon = toolbox.enhanced.PhotoImage(Image.open(os.path.join(pathlib.Path(__file__).parent.resolve(), './Images/Icon_aithon.ico')))
+icon = toolbox.enhanced.PhotoImage(Image.open(os.path.join(pathlib.Path(__file__).parent.resolve(), './Images/aithon.ico')))
 
 root.icon(icon)
 
@@ -224,6 +218,10 @@ def AddInfoPage(title: str="Information", text: str="Information"):
     :param: text 文本
 
     :return: None
+
+    :example:
+    >>> AddInfoPage("Information", "Information")
+    None
     '''
     frame = tk.Frame(root)
 
@@ -245,6 +243,12 @@ def FindPlugin(plugin_name: str) -> bool:
     :param: plugin_name 插件名
 
     :return: bool 插件是否存在
+
+    :example:
+    >>> FindPlugin("ExistPlugin")
+    True
+    >>> FindPlugin("NotExistPlugin")
+    False
     '''
     if plugin_name in os.listdir(FolderPath):
         if os.path.isdir(os.path.join(FolderPath, plugin_name)):
@@ -261,6 +265,14 @@ def GetEditionLogs_Plugin(plugin_name: str) -> str | NoReturn:
     :param: plugin_name 插件名
 
     :return: str 版本日志 NoReturn 插件不存在或格式不正确
+
+    :example:
+    >>> GetEditionLogs_Plugin("ExistPlugin")
+    版本日志
+    >>> GetEditionLogs_Plugin("NotExistPlugin")
+    Traceback (most recent call last):
+    ...
+    ValueError: 插件不存在 （NotExistPlugin）
     '''
     if FindPlugin(plugin_name):
         if os.path.isdir(os.path.join(FolderPath, plugin_name)):

@@ -1,0 +1,27 @@
+name%aithon 代码规范
+author%sxxyrry_23XR
+version%1.0
+affiliation%AITC
+
+<content>
+使用“print()”输出文本。
+""是一个字符串。
+''是一个字符串。
+1是一个数字。
+使用“input()”获取输入。
+使用“name=value”设置变量。使用“name=input()”获取输入。使用“import(name)”导入模块。使用“quit()”结束程序的运行。
+使用“def_func name{args}:
+    # 代码
+”创建一个名为“name”的函数，其参数为“args”。
+使用“name(args)”运行名为“name”的函数，该函数具有参数“args”。
+使用“python {args}：
+    # Python代码
+”创建和运行python代码，并具有参数‘args’（提示：‘args’参数已在前面定义）。
+使用 “if {1}:
+    # 代码
+” 去创建 if 语句 （1是可以用另一个表达式替换的表达式）。
+使用 “while {1}:
+    # 代码
+” 去创建 while 语句 （1是可以用另一个表达式替换的表达式）。
+提示：def_func __Python__{code, args}: 是 替换 python 解释器 的方法，在这个函数里用 __OP__ {args} 来运行 python 代码。
+</content>

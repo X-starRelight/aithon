@@ -1,3 +1,11 @@
-# python缓存
+
 __pycache__
+
 .vscode
+
+.venv/
+
+dist/
+build/
+spec/
+output/

@@ -382,10 +382,10 @@ class Liner(indrxer.IndexText):
 
     def get_text(self):
         _ = self.get("1.0", tk.END).split('\n')
-        print(_)
+        # print(_)
         _.pop()
-        print(_)
-        print(f"{'\n'.join(_)=}")
+        # print(_)
+        # print(f"{'\n'.join(_)=}")
         return '\n'.join(_)
 
     def set_breakpoint(self, line_number: int):

@@ -1,0 +1,17 @@
+name%AITD aithon Document aithon 文档规范
+author%sxxyrry_23XR
+version%1.0
+affiliation%AITD
+
+<content>
+开头使用：
+name% + 标题
+author% + 作者
+version% + 版本
+affiliation% + 隶属于哪个规范
+
+内容使用：
+<content>
+内容
+</content>
+</content>

@@ -28,7 +28,7 @@ def main():
 
     time.sleep(SleepTime)
 
-    print(f'{Fore.LIGHTCYAN_EX}{Style.BRIGHT}{Back.LIGHTYELLOW_EX} aithon 编程语言{Style.RESET_ALL}')
+    print(f'{Fore.LIGHTCYAN_EX}{Style.BRIGHT}{Back.LIGHTYELLOW_EX} aithon 编程语言 {Style.RESET_ALL}')
 
     time.sleep(SleepTime)
 
@@ -110,6 +110,7 @@ def main():
 使用 “while {1}:
     # 代码
 ” 去创建 while 语句 （1是可以用另一个表达式替换的表达式）。
+提示：def_func __Python__{code, args}: 是 替换 python 解释器 的方法，在这个函数里用 __OP__ {args} 来运行 python 代码。
 \
 '''
                 print(text)

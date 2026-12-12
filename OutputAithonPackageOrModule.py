@@ -46,14 +46,14 @@ class AithonFileParser:
             if line.startswith('name='): parsed['name'] = line.split('=')[1].strip()
             if line.startswith('content='):
                 # 直接截取等号后的全部内容（避免换行符干扰）
-                parsed['content'] = line.split('=', 1)[1].strip()
+                parsed['content'] = '='.join(line.split('=', 1)[1::])
             if line == '[runpython]':
                 # 读取直到遇到 '[end runpython]'
                 i = list_.index(line) + 1
                 while True:
                     line_ = list_[i]
-                    if line == '[end runpython]': break
-                    parsed['run_python'] += line + '\n'
+                    if line_ == '[end runpython]': break
+                    parsed['run_python'] += line_ + '\n'
                     i += 1
                 
                 i -= 1

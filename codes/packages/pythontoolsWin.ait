@@ -1,24 +1,41 @@
+def_func init{}:
+    python {}:
+        # 获取当前文件的父级目录的父级目录的父级目录的绝对路径
+        base_path = pathlib.Path(__file__).parent.parent.parent.absolute()
+        
+        # 定义Python目录和7z压缩文件路径
+        python_dir = base_path / './Python313Win'
+        python_archive = base_path / './Python313Win.7z'
+        
+        # 如果Python目录不存在，则解压7z文件
+        if not os.path.exists(python_dir):
+            # 确保7z文件存在
+            if os.path.exists(python_archive):
+                # 创建目标目录
+                # os.makedirs(python_dir, exist_ok=True)
+                
+                # 解压7z文件
+                with py7zr.SevenZipFile(python_archive, mode='r') as archive:
+                    archive.extractall(path=python_dir)
+                    archive.extractall()
+            else:
+                raise FileNotFoundError(f"找不到压缩文件: {python_archive}")
+
 def_func PythonCommand{command}:
     python {command}:
         import os, pathlib
-        pythonpath = pathlib.Path(__file__).parent.parent.absolute() / './Python313Win/python.exe'
+        pythonpath = pathlib.Path(__file__).parent.parent.parent.absolute() / './Python313Win/python.exe'
         # print(f'{pythonpath} {command}')
-        print(os)
+        # print(os)
         os.system(f'{pythonpath} {command}')
-
-def_func getPythonVersion{}:
-    python {}:
-        import os, pathlib
-        pythonpath = pathlib.Path(__file__).parent.parent.absolute() / './Python313Win/python.exe'
-        os.system(f'{pythonpath} -c "import sys; print(sys.version)"')
 
 def_func __Python__{code, args}:
     __OP__ {code, args}:
         import os, pathlib
-        pythonpath = pathlib.Path(__file__).parent.parent.absolute() / './Python313Win/python.exe'
-        # pythonpath = pathlib.Path(__file__).parent.parent.parent.absolute() / './Python313Win/python.exe'
-        tempFile = pathlib.Path(__file__).parent.absolute() / './temp/temp.py'
-        # tempFile = pathlib.Path(__file__).parent.parent.absolute() / './temp/temp.py'
+        # pythonpath = pathlib.Path(__file__).parent.parent.absolute() / './Python313Win/python.exe'
+        pythonpath = pathlib.Path(__file__).parent.parent.parent.absolute() / './Python313Win/python.exe'
+        # tempFile = pathlib.Path(__file__).parent.absolute() / './temp/temp.py'
+        tempFile = pathlib.Path(__file__).parent.parent.absolute() / './temp/temp.py'
         with open(tempFile, 'w') as f:
             f.write(code)
         

@@ -47,11 +47,11 @@ class Notice:
         f = tk.Frame(self.scrollable_frame, bg=self.color, highlightbackground="grey", highlightthickness=2)
         f.pack(fill=tk.X)
 
-        titleLbl = tk.Label(f, text=title, bg=self.color)
+        titleLbl = tk.Label(f, text=title, bg=self.color, fg="black")
         # titleLbl.pack(side=tk.LEFT, padx=10, pady=10)
         titleLbl.grid(row=0, column=0)
 
-        messageLbl = tk.Label(f, text=message, bg=self.color)
+        messageLbl = tk.Label(f, text=message, bg=self.color, fg="black")
         # messageLbl.pack(side=tk.LEFT, padx=10, pady=10)
         messageLbl.grid(row=1, column=0)
 
@@ -61,11 +61,11 @@ class Notice:
         def play_music():
             with open(os.path.join(tempfile.gettempdir(), "music.wav"), "wb") as _musicFile:
                 _musicFile.write(audio_data)
-            data, samplerate = sf.read(os.path.abspath(_musicFile.name)) # type: ignore
-            sd.play(data, samplerate) # type: ignore
-            sd.wait()
+                data, samplerate = sf.read(os.path.abspath(_musicFile.name)) # type: ignore
+                sd.play(data, samplerate) # type: ignore
+                sd.wait()
 
-            os.remove(_musicFile.name)
+                # os.remove(_musicFile.name)
         
         threading.Thread(target=play_music).start()
 
@@ -74,11 +74,11 @@ class Notice:
         f = tk.Frame(self.scrollable_frame, bg="red", highlightbackground="grey", highlightthickness=2)
         f.pack(fill=tk.X)
 
-        titleLbl = tk.Label(f, text=title, bg="red")
+        titleLbl = tk.Label(f, text=title, bg="red", fg="black")
         # titleLbl.pack(side=tk.LEFT, padx=10, pady=10)
         titleLbl.grid(row=0, column=0)
 
-        messageLbl = tk.Label(f, text=message, bg="red")
+        messageLbl = tk.Label(f, text=message, bg="red", fg="black")
         # messageLbl.pack(side=tk.LEFT, padx=10, pady=10)
         messageLbl.grid(row=1, column=0)
 
@@ -88,14 +88,194 @@ class Notice:
         def play_music():
             with open(os.path.join(tempfile.gettempdir(), "music.wav"), "wb") as _musicFile:
                 _musicFile.write(audio_data)
-            data, samplerate = sf.read(os.path.abspath(_musicFile.name)) # type: ignore
-            sd.play(data, samplerate) # = type: ignore
-            sd.wait()
+                data, samplerate = sf.read(os.path.abspath(_musicFile.name)) # type: ignore
+                sd.play(data, samplerate) # type: ignore
+                sd.wait()
 
-            os.remove(_musicFile.name)
+                # os.remove(_musicFile.name)
         
         threading.Thread(target=play_music).start()
     
+    def EmitWarningNotice(self, title: str, message: str):
+        # self.root.title(title)
+        f = tk.Frame(self.scrollable_frame, bg="yellow", highlightbackground="grey", highlightthickness=2)
+        f.pack(fill=tk.X)
+
+        titleLbl = tk.Label(f, text=title, bg="yellow", fg="black")
+        # titleLbl.pack(side=tk.LEFT, padx=10, pady=10)
+        titleLbl.grid(row=0, column=0)
+
+        messageLbl = tk.Label(f, text=message, bg="yellow", fg="black")
+        # messageLbl.pack(side=tk.LEFT, padx=10, pady=10)
+        messageLbl.grid(row=1, column=0)
+
+        # 解码并播放音乐
+        audio_data = base64.b64decode(random.choice([sound3, sound4]))
+
+        def play_music():
+            with open(os.path.join(tempfile.gettempdir(), "music.wav"), "wb") as _musicFile:
+                _musicFile.write(audio_data)
+                data, samplerate = sf.read(os.path.abspath(_musicFile.name)) # type: ignore
+                sd.play(data, samplerate) # type: ignore
+                sd.wait()
+
+                # os.remove(_musicFile.name)
+        
+        threading.Thread(target=play_music).start()
+    
+    def EmitNotice_New(self, title: str, message: str):
+        # 创建悬浮提示窗口
+        toast = tk.Toplevel(self.root)
+        toast.overrideredirect(True)  # 去掉窗口边框
+        toast.attributes("-alpha", 0.9)  # 设置透明度
+        # 设置窗口颜色
+        toast.config(bg="#333333")
+        toast.attributes("-topmost", True)  # 保持在其他窗口之上
+        toast.title(title)
+        
+        title_frame = tk.Frame(toast, bg="#333333")
+        tk.Label(title_frame, 
+                text=title, 
+                fg="white", bg="#333333", justify=tk.LEFT).pack()
+        title_frame.pack()
+
+        # 设置提示内容
+        msg_frame = tk.Frame(toast, bg="#333333", padx=10, pady=5)
+        tk.Label(msg_frame, 
+                text=message, 
+                fg="white", bg="#333333", justify=tk.LEFT).pack()
+        msg_frame.pack()
+        
+        # 设置提示位置（右下角）
+        toast.update_idletasks()
+        width = toast.winfo_width()
+        height = toast.winfo_height()
+        x = self.root.winfo_rootx() + self.root.winfo_width() - width - 20
+        y = self.root.winfo_rooty() + self.root.winfo_height() - height - 20
+        toast.geometry(f"+{x}+{y}")
+        
+        # 3秒后自动消失
+        toast.after(3000, toast.destroy)
+        
+        # 点击提示可立即关闭
+        toast.bind("<Button-1>", lambda e: toast.destroy())
+
+        # 解码并播放音乐
+        audio_data = base64.b64decode(random.choice([sound1, sound2]))
+
+        def play_music():
+            with open(os.path.join(tempfile.gettempdir(), "music.wav"), "wb") as _musicFile:
+                _musicFile.write(audio_data)
+                data, samplerate = sf.read(os.path.abspath(_musicFile.name)) # type: ignore
+                sd.play(data, samplerate) # type: ignore
+                sd.wait()
+
+                # os.remove(_musicFile.name)
+        
+        threading.Thread(target=play_music).start()
+
+    def EmitErrorNotice_New(self, title: str, message: str):
+        # 创建悬浮提示窗口
+        toast = tk.Toplevel(self.root)
+        toast.overrideredirect(True)  # 去掉窗口边框
+        toast.attributes("-alpha", 0.9)  # 设置透明度
+        # 设置窗口颜色
+        toast.config(bg="#671616")
+        toast.attributes("-topmost", True)  # 保持在其他窗口之上
+        toast.title(title)
+        
+        title_frame = tk.Frame(toast, bg="#671616")
+        tk.Label(title_frame, 
+                text=title, 
+                fg="white", bg="#671616", justify=tk.LEFT).pack()
+        title_frame.pack()
+
+        # 设置提示内容
+        msg_frame = tk.Frame(toast, bg="#671616", padx=10, pady=5)
+        tk.Label(msg_frame, 
+                text=message, 
+                fg="white", bg="#671616", justify=tk.LEFT).pack()
+        msg_frame.pack()
+        
+        # 设置提示位置（右下角）
+        toast.update_idletasks()
+        width = toast.winfo_width()
+        height = toast.winfo_height()
+        x = self.root.winfo_rootx() + self.root.winfo_width() - width - 20
+        y = self.root.winfo_rooty() + self.root.winfo_height() - height - 20
+        toast.geometry(f"+{x}+{y}")
+        
+        # 3秒后自动消失
+        toast.after(3000, toast.destroy)
+        
+        # 点击提示可立即关闭
+        toast.bind("<Button-1>", lambda e: toast.destroy())
+
+        # 解码并播放音乐
+        audio_data = base64.b64decode(random.choice([sound3, sound4]))
+
+        def play_music():
+            with open(os.path.join(tempfile.gettempdir(), "music.wav"), "wb") as _musicFile:
+                _musicFile.write(audio_data)
+                data, samplerate = sf.read(os.path.abspath(_musicFile.name)) # type: ignore
+                sd.play(data, samplerate) # type: ignore
+                sd.wait()
+
+                # os.remove(_musicFile.name)
+        
+        threading.Thread(target=play_music).start()
+
+    def EmitWarningNotice_New(self, title: str, message: str):
+        # 创建悬浮提示窗口
+        toast = tk.Toplevel(self.root)
+        toast.overrideredirect(True)  # 去掉窗口边框
+        toast.attributes("-alpha", 0.9)  # 设置透明度
+        # 设置窗口颜色
+        toast.config(bg="#B3B354")
+        toast.attributes("-topmost", True)  # 保持在其他窗口之上
+        toast.title(title)
+        
+        title_frame = tk.Frame(toast, bg="#B3B354")
+        tk.Label(title_frame, 
+                text=title, 
+                fg="white", bg="#B3B354", justify=tk.LEFT).pack()
+        title_frame.pack()
+
+        # 设置提示内容
+        msg_frame = tk.Frame(toast, bg="#B3B354", padx=10, pady=5)
+        tk.Label(msg_frame, 
+                text=message, 
+                fg="white", bg="#B3B354", justify=tk.LEFT).pack()
+        msg_frame.pack()
+        
+        # 设置提示位置（右下角）
+        toast.update_idletasks()
+        width = toast.winfo_width()
+        height = toast.winfo_height()
+        x = self.root.winfo_rootx() + self.root.winfo_width() - width - 20
+        y = self.root.winfo_rooty() + self.root.winfo_height() - height - 20
+        toast.geometry(f"+{x}+{y}")
+        
+        # 3秒后自动消失
+        toast.after(3000, toast.destroy)
+        
+        # 点击提示可立即关闭
+        toast.bind("<Button-1>", lambda e: toast.destroy())
+
+        # 解码并播放音乐
+        audio_data = base64.b64decode(random.choice([sound3, sound4]))
+
+        def play_music():
+            with open(os.path.join(tempfile.gettempdir(), "music.wav"), "wb") as _musicFile:
+                _musicFile.write(audio_data)
+                data, samplerate = sf.read(os.path.abspath(_musicFile.name)) # type: ignore
+                sd.play(data, samplerate) # type: ignore
+                sd.wait()
+
+                # os.remove(_musicFile.name)
+        
+        threading.Thread(target=play_music).start()
+
     def pack(self):
         self.frame.pack(fill=tk.BOTH, expand=True)
 
